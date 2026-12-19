@@ -85,7 +85,7 @@ static const char corLogTracesCompiledIn[] __attribute__((used)) = "COR_T_ON:tra
 #define COR_I_ALWAYS(...)    corLogOut(__FILE__, __LINE__, __FUNCTION__, 'I', 1,      __VA_ARGS__)
 #define COR_W(...)           corLogOut(__FILE__, __LINE__, __FUNCTION__, 'W', -1,     __VA_ARGS__)
 #define COR_E(...)           corLogOut(__FILE__, __LINE__, __FUNCTION__, 'E', -1,     __VA_ARGS__)
-#define COR_X(eCode, ...)    corLogOut(__FILE__, __LINE__, __FUNCTION__, 'X', eCode,  __VA_ARGS__)
+#define COR_X(eCode, ...)    corLogOutExit(__FILE__, __LINE__, __FUNCTION__, eCode,   __VA_ARGS__)
 #define COR_RE(retVal, ...)  do { corLogOut(__FILE__, __LINE__, __FUNCTION__, 'E', -1,     __VA_ARGS__); return retVal; } while (0)
 #define COR_RVE(...)         do { corLogOut(__FILE__, __LINE__, __FUNCTION__, 'E', -1,     __VA_ARGS__); return;        } while (0)
 
