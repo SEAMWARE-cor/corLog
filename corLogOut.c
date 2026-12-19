@@ -27,9 +27,9 @@
 
 // -----------------------------------------------------------------------------
 //
-// corLogOut -
+// logLine - one line to the log, for corLogOut and corLogOutExit; it never exits (corLogOutExit does, after it)
 //
-void corLogOut
+static void logLine
 (
   const char*  fileName,
   int          lineNo,
@@ -37,7 +37,7 @@ void corLogOut
   char         type,
   int          aux,
   const char*  format,
-  ...
+  va_list      apIn
 )
 {
   va_list ap;
@@ -49,18 +49,17 @@ void corLogOut
   if (corLogInitDone == false)
   {
     //
-    // No log yet - an X still EXITS. It returned here, before its exit(), and a broker that met an
-    // error in its command line before corLogInit (corArgsParse: a value out of range) started
-    // anyway. Its message goes to stderr, the only place there is.
+    // No log yet - an X line goes to stderr, the only place there is (corLogOutExit exits after it: a broker
+    // that met an error in its command line before corLogInit - corArgsParse: a value out of range - once
+    // started anyway).
     //
     if (type == 'X')
     {
-      va_start(ap, format);
+      va_copy(ap, apIn);
       fprintf(stderr, "X: ");
       vfprintf(stderr, format, ap);
       fprintf(stderr, "\n");
       va_end(ap);
-      exit(aux);
     }
 
     return;
@@ -98,7 +97,7 @@ void corLogOut
   logType[1] = 0;
   lineNoLen  = snprintf(lineNoString, sizeof(lineNoString), "%d", lineNo);
 
-  va_start(ap, format);
+  va_copy(ap, apIn);
   msgLen = vsnprintf(msgP, sizeof(msg), format, ap);
   va_end(ap);
 
@@ -108,7 +107,7 @@ void corLogOut
     if (newMsgP != NULL)
     {
       va_list ap2;
-      va_start(ap2, format);
+      va_copy(ap2, apIn);
       msgP   = newMsgP;
       msgLen = vsnprintf(msgP, msgLen + 1, format, ap2);
       va_end(ap2);
@@ -183,7 +182,57 @@ void corLogOut
 
   if (msgP != msg)  // the buffer has been allocated
     free(msgP);
+}
 
-  if (type == 'X')
-    exit(aux);
+
+
+// -----------------------------------------------------------------------------
+//
+// corLogOut - a log line of any type but X (COR_E, COR_W, COR_T, ...)
+//
+void corLogOut
+(
+  const char*  fileName,
+  int          lineNo,
+  const char*  functionName,
+  char         type,
+  int          aux,
+  const char*  format,
+  ...
+)
+{
+  va_list ap;
+
+  va_start(ap, format);
+  logLine(fileName, lineNo, functionName, type, aux, format, ap);
+  va_end(ap);
+}
+
+
+
+// -----------------------------------------------------------------------------
+//
+// corLogOutExit - an X line, then exit(eCode): COR_X.
+//
+// Declared noreturn, and every path exits - the one where the log mutex cannot be taken included: corLogOut
+// returned there, before its exit(), and the program carried on past a COR_X. The compiler and the static
+// analysers (CodeQL) know that a COR_X ends its path.
+//
+void corLogOutExit
+(
+  const char*  fileName,
+  int          lineNo,
+  const char*  functionName,
+  int          eCode,
+  const char*  format,
+  ...
+)
+{
+  va_list ap;
+
+  va_start(ap, format);
+  logLine(fileName, lineNo, functionName, 'X', eCode, format, ap);
+  va_end(ap);
+
+  exit(eCode);
 }
