@@ -135,6 +135,7 @@ COR_TEST(theLine)
 }
 
 
+#if defined(__linux__)    // mocks
 static void* noMalloc(size_t size)
 {
   (void) size;
@@ -164,6 +165,7 @@ COR_TEST(longMessages)
   COR_CHECK_INT(text[strlen(text) - 1], '\n');
   logEnd();
 }
+#endif  // mocks
 
 
 COR_TEST(messageThatCannotBeFormatted)                                  // vsnprintf says -1
@@ -197,6 +199,7 @@ COR_TEST(initErrors)
 }
 
 
+#if defined(__linux__)    // mocks
 static int writes = 0;
 static int fdV[8];
 
@@ -250,6 +253,7 @@ COR_TEST(noLockNoLine)
   COR_CHECK_STR(fileRead("t.log"), "");
   logEnd();
 }
+#endif  // mocks
 
 
 static int errorReturn(void)
@@ -310,6 +314,7 @@ COR_TEST(xExits)
 }
 
 
+#if defined(__linux__)    // mocks
 COR_TEST(ring)
 {
   size_t len = 0;
@@ -344,6 +349,7 @@ COR_TEST(ring)
   COR_CHECK(corLogRingCopy(&len) == NULL);
   logEnd();
 }
+#endif  // mocks
 
 
 COR_TEST(lineLongerThanTheRing)
