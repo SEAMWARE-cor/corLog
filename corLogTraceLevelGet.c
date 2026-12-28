@@ -34,78 +34,32 @@ static inline int corLogTraceIsSet(int level)
 //
 const char* corLogTraceLevelGet(void)
 {
-  static char  levelString[4096];
-  char*        p          = levelString;
-  int          remaining  = sizeof(levelString) - 1;
-  int          rangeStart = -1;
-  int          first      = 1;
+  static char  levelString[16 * 1024];        // room for the longest: every second level, 1600 numbers of up to four digits
+  int          len  = 0;
+  int          from = 0;
 
   levelString[0] = 0;
 
-  for (int level = 0; level < 3200; level++)
+  while (from < 3200)
   {
-    int isSet = corLogTraceIsSet(level);
-
-    if (isSet && rangeStart == -1)
+    if (corLogTraceIsSet(from) == false)
     {
-      // Start of a new range
-      rangeStart = level;
-    }
-    else if (!isSet && rangeStart != -1)
-    {
-      // End of a range
-      int rangeEnd = level - 1;
-      int written;
-
-      if (!first)
-      {
-        written = snprintf(p, remaining, ",");
-        p += written;
-        remaining -= written;
-      }
-
-      if (rangeStart == rangeEnd)
-        written = snprintf(p, remaining, "%d", rangeStart);
-      else
-        written = snprintf(p, remaining, "%d-%d", rangeStart, rangeEnd);
-
-      p += written;
-      remaining -= written;
-      first = 0;
-      rangeStart = -1;
-
-      if (remaining <= 0)
-        break;
-    }
-  }
-
-  // Handle case where last level(s) are set
-  if (rangeStart != -1)
-  {
-    int rangeEnd = 3199;
-    int written;
-
-    // Find actual end of range
-    for (int level = 3199; level >= rangeStart; level--)
-    {
-      if (corLogTraceIsSet(level))
-      {
-        rangeEnd = level;
-        break;
-      }
+      ++from;
+      continue;
     }
 
-    if (!first)
-    {
-      written = snprintf(p, remaining, ",");
-      p += written;
-      remaining -= written;
-    }
+    int to = from;
+    while ((to + 1 < 3200) && corLogTraceIsSet(to + 1))
+      ++to;
 
-    if (rangeStart == rangeEnd)
-      snprintf(p, remaining, "%d", rangeStart);
+    const char* separator = (len == 0)? "" : ",";
+
+    if (from == to)
+      len += snprintf(&levelString[len], sizeof(levelString) - len, "%s%d", separator, from);
     else
-      snprintf(p, remaining, "%d-%d", rangeStart, rangeEnd);
+      len += snprintf(&levelString[len], sizeof(levelString) - len, "%s%d-%d", separator, from, to);
+
+    from = to + 1;
   }
 
   return levelString;

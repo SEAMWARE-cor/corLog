@@ -11,6 +11,7 @@
 #include <stdlib.h>                           // atoi
 #include <stdbool.h>                          // bool
 
+#include "corBase/corMacros.h"                // COR_VEC_SIZE
 #include "corLog/corLogGlobals.h"             // corLogTraceLevels
 #include "corLog/corLogTraceLevelSetOne.h"    // corLogTraceLevelSetOne
 #include "corLog/corLogTraceLevelSet.h"       // Own interface
@@ -23,6 +24,7 @@
 //
 void corLogTraceLevelSet(const char* levelString, bool replace)
 {
+  int   levelMax = COR_VEC_SIZE(corLogTraceLevels) * 32 - 1;
   char  levels[512];
   char* levelsP = levels;
 
@@ -77,6 +79,9 @@ void corLogTraceLevelSet(const char* levelString, bool replace)
       from     = atoi(start);
       to       = atoi(&hyphenP[1]);
     }
+
+    if (to > levelMax)                        // "0-2147483647" is every level there is, not two billion calls
+      to = levelMax;
 
     for (int ix = from; ix <= to; ix++)
     {
