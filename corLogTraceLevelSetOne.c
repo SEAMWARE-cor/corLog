@@ -22,7 +22,7 @@ void corLogTraceLevelSetOne(int level)
 {
   unsigned int index = level / 32;
 
-  if (index >= COR_VEC_SIZE(corLogTraceLevels))
+  if ((level < 0) || (index >= COR_VEC_SIZE(corLogTraceLevels)))
     return;
 
   level = level % 32;

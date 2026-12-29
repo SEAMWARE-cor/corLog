@@ -77,7 +77,7 @@ static void logLine
   int   timestampLen;
   char* separator = (char*) ": ";
   char  logType[2];
-  char  lineNoString[8];
+  char  lineNoString[16];
   int   lineNoLen;
   char  msg[1024];
   char* msgP = msg;
@@ -101,6 +101,9 @@ static void logLine
   msgLen = vsnprintf(msgP, sizeof(msg), format, ap);
   va_end(ap);
 
+  if (msgLen < 0)                   // The format failed (a %ls that is no string): the line without its message
+    msgLen = 0;
+
   if (msgLen >= (int) sizeof(msg))  // Message was truncated - need more room
   {
     char* newMsgP = malloc(msgLen + 1);
@@ -112,7 +115,8 @@ static void logLine
       msgLen = vsnprintf(msgP, msgLen + 1, format, ap2);
       va_end(ap2);
     }
-    // If malloc fails, we just use the truncated message in msg[]
+    else
+      msgLen = sizeof(msg) - 1;     // no memory: the truncated message in msg[]
   }
 
   struct timespec now;
